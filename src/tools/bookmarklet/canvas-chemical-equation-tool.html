@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accessible Chemical Formula Image Creator Bookmarklet for Canvas RCE - brichwin.pages.iu.edu</title>
+  <link rel="stylesheet" href="https://unpkg.com/rivet-core@2.9.0/css/rivet.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/rivet-stickers@0.3.1/dist/rivet-sticker-element.css">
+  <script type="module" src="https://unpkg.com/rivet-stickers@0.3.1/dist/rivet-stickers.js"></script>
+  
+</head>
+
+<body class="rvt-layout">
+
+  <header class="rvt-header-wrapper mathjax_ignore">
+
+    <a class="rvt-header-wrapper__skip-link" href="#main-content">Skip to main content</a>
+
+    <div class="rvt-header-global">
+      <div class="rvt-container-xl">
+        <div class="rvt-header-global__inner">
+          <div class="rvt-header-global__logo-slot">
+            <a class="rvt-lockup" href="https://brichwin.pages.iu.edu" aria-label="brichwin.pages.iu.edu - home">
+
+              <div class="rvt-lockup__tab">
+                <svg xmlns="http://www.w3.org/2000/svg" class="rvt-lockup__trident" viewBox="0 0 28 34">
+                  <path fill="currentColor"
+                    d="M-3.34344e-05 4.70897H8.83308V7.174H7.1897V21.1426H10.6134V2.72321H8.83308V0.121224H18.214V2.65476H16.2283V21.1426H19.7889V7.174H18.214V4.64047H27.0471V7.174H25.0614V23.6761L21.7746 26.8944H16.2967V30.455H18.214V33.8787H8.76463V30.592H10.6819V26.8259H5.20403L1.91726 23.6077V7.174H-3.34344e-05V4.70897Z">
+                  </path>
+                </svg>
+              </div>
+
+              <!-- **************************************************
+                            Application title
+                        *************************************************** -->
+
+              <div class="rvt-lockup__body">
+                <span class="rvt-lockup__title">brichwin.pages.iu.edu</span>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+
+  <div class="rvt-flex rvt-flex-column mathjax_ignore">
+    <div class="rvt-bg-black-000 rvt-p-top-xl">
+      <div class="rvt-container-xl rvt-prose rvt-flow">
+
+        <!-- **************************************************************
+                Breadcrumb navigation
+            *************************************************************** -->
+
+        <nav class="rvt-flex rvt-items-center" role="navigation" aria-label="Breadcrumb">
+          <ol class="rvt-breadcrumbs rvt-grow-1">
+            <li>
+              <a href="https://brichwin.pages.iu.edu">
+                <span class="rvt-sr-only">Home</span>
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                  <path
+                    d="m8 .798 7 4.667V15H9v-4.444H7V15H1V5.465L8 .798ZM3 6.535V13h2V8.556h6V13h2V6.535L8 3.202 3 6.535Z" />
+                </svg>
+              </a>
+            </li>
+            <li><a href="https://brichwin.pages.iu.edu/accessibility-tools">Accessibility Tools</a></li>
+            <li><a href="https://brichwin.pages.iu.edu/converters">Converters</a></li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <main id="main-content" class="rvt-flex rvt-flex-column rvt-grow-1">
+    <div class="rvt-bg-black-000 rvt-border-bottom">
+      <div class="rvt-container-xl rvt-prose rvt-flow rvt-p-bottom-xl">
+        <!-- **************************************************************
+                Page title
+            *************************************************************** -->
+
+        <h1 class="rvt-m-top-xs">Accessible Chemical Formula Image Creator Bookmarklet for Canvas</h1>
+      </div>
+    </div>
+
+    <!-- **************************************************************
+        Content
+    *************************************************************** -->
+
+    <div class="rvt-layout__wrapper rvt-p-tb-lg mathjax_ignore">
+      <div class="rvt-container-xl" id="Contents">
+
+        <div class="rvt-prose rvt-flow">
+
+          <div class="rvt-card rvt-card--raised rvt-c-card--tutorial [ rvt-m-bottom-md rvt-grow-1 ]">
+            <div class="rvt-flex rvt-items-center rvt-bg-orange-000 rvt-color-black-500 rvt-p-tb-sm rvt-p-lr-md">
+              <h2 class="rvt-ts-23">What this bookmarklet does</h2>
+            </div>
+            <div class="rvt-p-all-md rvt-prose">
+              <p class="rvt-m-tb-none">
+                This is an authoring helper for the Canvas Rich Content Editor (RCE). It lets you enter mhchem TeX
+                (for example, <code class="mono">\ce{H2O}</code> or <code class="mono">\ce{SO4^2- + Ba^2+ -> BaSO4 v}</code>),
+                renders a preview, generates speech text for the image <code class="mono">alt</code> attribute, then
+                converts the rendered MathJax SVG output into a single PNG.
+              </p>
+              <p>
+                When you choose <strong>Insert image</strong> or <strong>Update image</strong>, the tool uploads the PNG
+                into your Canvas course files and inserts (or updates) exactly one
+                <code class="mono">&lt;img class="chem-mathcat"&gt;</code> in the editor. The original TeX is stored in
+                <code class="mono">data-equation-content</code> so you can update later.
+              </p>
+              <div class="rvt-callout rvt-m-top-sm" role="note" aria-label="Note">
+                <div class="rvt-callout__content">
+                  <p class="rvt-m-tb-none">
+                    Canvas strips important MathML semantics, so this tool uses an image with descriptive alt text.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rvt-card rvt-card--raised rvt-c-card--tutorial [ rvt-m-bottom-md rvt-grow-1 ]">
+            <div class="rvt-flex rvt-items-center rvt-bg-orange-000 rvt-color-black-500 rvt-p-tb-sm rvt-p-lr-md">
+              <h2 class="rvt-ts-23">Install the bookmarklet</h2>
+            </div>
+            <div class="rvt-p-all-md rvt-prose">
+              <p class="rvt-m-tb-none">
+                Drag the button below to your bookmarks bar:
+              </p>
+              <p class="rvt-m-top-sm">
+                <a class="rvt-button rvt-button--success"
+                  href='javascript:(()=>{const u="https://brichwin.pages.iu.edu/chem-mathcat-tool/chem-tool-bookmarklet.js?v=20251222";if(window.__ChemToolLoaded){window.__ChemToolOpen?.();return;}window.__ChemToolLoaded=true;const s=document.createElement("script");s.src=u;s.async=1;s.onload=()=>window.__ChemToolOpen?.();document.head.appendChild(s);})();'>
+                  Install: Chem Formula Image Creator
+                </a>
+              </p>
+              <h3 class="rvt-ts-18">Installation steps</h3>
+              <ol>
+                <li>Show your browser’s bookmarks bar.</li>
+                <li>Drag the <strong>Install</strong> button above to the bookmarks bar.</li>
+                <li>Open Canvas and navigate to a page that uses the Rich Content Editor (Edit mode).</li>
+                <li>Click the bookmarklet from your bookmarks bar to open the tool.</li>
+              </ol>
+              <div class="rvt-callout rvt-m-top-sm" role="note" aria-label="Tip">
+                <div class="rvt-callout__content">
+                  <p class="rvt-m-tb-none">
+                    If your browser blocks <code class="mono">javascript:</code> bookmarklets, try enabling bookmarklets
+                    for your browser or use a browser that supports them.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rvt-card rvt-card--raised rvt-c-card--tutorial [ rvt-m-bottom-md rvt-grow-1 ]">
+            <div class="rvt-flex rvt-items-center rvt-bg-orange-000 rvt-color-black-500 rvt-p-tb-sm rvt-p-lr-md">
+              <h2 class="rvt-ts-23">Use the tool in Canvas</h2>
+            </div>
+            <div class="rvt-p-all-md rvt-prose">
+              <ol>
+                <li>In Canvas, open a Page/Assignment/etc. in <strong>Edit</strong> mode so the Rich Content Editor is visible.</li>
+                <li>Place your cursor where you want the chemical formula image inserted.</li>
+                <li>Click the bookmarklet from your bookmarks bar. A small tool window opens in the upper-right.</li>
+                <li>
+                  In <strong>mhchem TeX (no delimiters)</strong>, enter your expression (for example,
+                  <code class="mono">\ce{H2O}</code> or <code class="mono">\ce{2H2 + O2 -> 2H2O}</code>).
+                </li>
+                <li>Click <strong>Render preview</strong> to generate the preview and speech text.</li>
+                <li>Review and edit <strong>Speech text (from MathCAT)</strong> if needed (this becomes the image alt text).</li>
+                <li>
+                  Optional settings:
+                  <ul>
+                    <li><strong>Display mode</strong>: block (centered) vs inline styling.</li>
+                    <li><strong>Raster scale</strong>: higher values create a higher-resolution PNG.</li>
+                    <li><strong>Folder (optional)</strong>: Canvas course files folder for uploads (default <code class="mono">chem_images</code>).</li>
+                  </ul>
+                </li>
+                <li>Click <strong>Insert image</strong> to upload and insert, or <strong>Update image</strong> to update a selected existing image.</li>
+              </ol>
+
+              <h3 class="rvt-ts-18">Updating an existing chemical image</h3>
+              <p>
+                To update a previously-inserted image, click the existing image in the editor first, then run the
+                bookmarklet. The tool will switch to <strong>Update image</strong> and pre-fill the saved TeX.
+              </p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- **************************************************************************
+    Footer
+
+    -> rivet.iu.edu/components/footer/
+**************************************************************************** -->
+
+  <footer class="rvt-footer-base rvt-footer-base--light">
+    <div class="rvt-container-xl">
+      <div class="rvt-footer-base__inner">
+        <div class="rvt-footer-base__logo">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+            <polygon fill="currentColor"
+              points="15.3 3.19 15.3 5 16.55 5 16.55 15.07 13.9 15.07 13.9 1.81 15.31 1.81 15.31 0 8.72 0 8.72 1.81 10.12 1.81 10.12 15.07 7.45 15.07 7.45 5 8.7 5 8.7 3.19 2.5 3.19 2.5 5 3.9 5 3.9 16.66 6.18 18.98 10.12 18.98 10.12 21.67 8.72 21.67 8.72 24 15.3 24 15.3 21.67 13.9 21.67 13.9 18.98 17.82 18.98 20.09 16.66 20.09 5 21.5 5 21.5 3.19 15.3 3.19"
+              fill="#231f20" />
+          </svg>
+        </div>
+        <ul class="rvt-footer-base__list">
+          <li class="rvt-footer-base__item">
+            <a class="rvt-footer-base__link" href="https://accessibility.iu.edu/assistance/">Accessibility</a>
+          </li>
+          <li class="rvt-footer-base__item">
+            <a class="rvt-footer-base__link" href="#0">Privacy Notice</a>
+          </li>
+          <li class="rvt-footer-base__item">
+            <a class="rvt-footer-base__link" href="#0">Copyright</a> © 2025 The Trustees of <a
+              class="rvt-footer-base__link" href="https://www.iu.edu">Indiana University</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/rivet-core@2.9.0/js/rivet.min.js"></script>
+  <script>
+    Rivet.init();
+  </script>
+</body>
+
+</html>

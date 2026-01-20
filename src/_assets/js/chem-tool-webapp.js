@@ -13,9 +13,9 @@
   let actualImageHeight = null;
   let actualOverScaleFactorUsed = null;
   let actualDisplayMode = null;
+  let actualPngBlob = null;
   
 
-  const TOOL_ID = "chem-mathcat-webapp-tool";
   const MATHJAX_SRC = "https://cdn.jsdelivr.net/npm/mathjax@4.1.0/tex-svg.js";
 
   // MathCATForWeb via jsDelivr (GitHub tag pinned)
@@ -472,6 +472,7 @@ function setButtonEnabled(id, enabled) {
 
     actualImageWidth = canvas.width;
     actualImageHeight = canvas.height;
+    actualPngBlob = pngBlob;
 
     // Return blob with dimensions for setting width attribute
     return {
@@ -787,20 +788,27 @@ function setButtonEnabled(id, enabled) {
     });
   }
 
-  async function makeImgEmbedCodeFromPngBlob(pngBlob, {
-    alt = "Image",
-    className = "",
-    width = "",
-    height = ""
-  } = {}) {
+  async function makeImgEmbedCodeFromPngBlob(pngBlob) {
     const dataUrl = await blobToDataUrl(pngBlob);
+    const pngImageContainerEl = document.getElementById(PNG_IMAGE_CONTAINER_ID);
+    const pngImageEl = pngImageContainerEl.querySelector('img');
+
+    if(pngImageEl) {
+      const attrs = [
+        `alt="${escapeAttr(getStringFromInput(SPEECH_TEXT_CONTAINER_ID,"").trim())}"`,
+        `title="${escapeAttr(getStringFromInput(SPEECH_TEXT_CONTAINER_ID,"").trim())}"`,
+        `width="${pngImageEl.getAttribute("width")}"`,
+        `style="${pngImageEl.getAttribute("style")}"`,
+        `src="${escapeAttr(dataUrl)}"`
+      ].filter(Boolean).join(" ");
+  
+      return `<img ${attrs}>`;
+    }
 
     const attrs = [
-      `src="${escapeHtmlAttr(dataUrl)}"`,
-      `alt="${escapeHtmlAttr(alt)}"`,
-      className ? `class="${escapeHtmlAttr(className)}"` : "",
-      width ? `width="${escapeHtmlAttr(width)}"` : "",
-      height ? `height="${escapeHtmlAttr(height)}"` : "",
+      `alt="${escapeAttr(getStringFromInput(SPEECH_TEXT_CONTAINER_ID,"").trim())}"`,
+      actualImageWidth ? `width="${escapeAttr(actualImageWidth)}"` : "",
+      `src="${escapeAttr(dataUrl)}"`
     ].filter(Boolean).join(" ");
 
     return `<img ${attrs}>`;
@@ -838,7 +846,8 @@ function setButtonEnabled(id, enabled) {
 
     // Create the <img>
     const img = document.createElement("img");
-    img.alt = getTextContentFromEl(SPEECH_TEXT_CONTAINER_ID, "");
+    img.alt = getStringFromInput(SPEECH_TEXT_CONTAINER_ID, "");
+    img.title = img.alt;
     img.loading = "lazy";
     img.decoding = "async";
 
@@ -865,91 +874,168 @@ function setButtonEnabled(id, enabled) {
 
   }
 
-  async function uploadAndInsertOrUpdate() {
-    const courseId = getCourseId();
-    if (!courseId) {
-      statusEl.textContent =
-        "Could not detect courseId from URL (/courses/:id/…).";
-      return;
+  /**
+   * Copy plain text to the clipboard.
+   * Intended to be called directly from a user gesture (e.g., button click handler).
+   *
+   * @param {string} text - The plain text to copy.
+   * @returns {Promise<boolean>} true if copied successfully, false otherwise.
+   */
+  async function copyPlainTextToClipboard(text) {
+    const s = String(text ?? "");
+
+    // Preferred: modern Clipboard API (requires HTTPS or localhost)
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await navigator.clipboard.writeText(s);
+        return true;
+      } catch {
+        // Fall through to legacy method
+      }
     }
 
+    // Fallback: hidden textarea + execCommand('copy')
     try {
-      clearDebugCounter();
+      const ta = document.createElement("textarea");
+      ta.value = s;
 
-      const tex = texEl.value.trim();
-      const displayMode = !!displayEl.checked;
-      const scale = Number(scaleEl.value || 1) * 4;
-      const folderPath = (folderEl.value || "").trim();
+      // Prevent scrolling to bottom on iOS and keep it off-screen
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-9999px";
+      ta.style.left = "-9999px";
+      ta.style.opacity = "0";
 
+      document.body.appendChild(ta);
 
-      statusEl.textContent = "Rendering SVG…";
-      await renderPreview();
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length); // iOS support
 
-      const svgs = Array.from(previewEl.querySelectorAll("svg"));
-      if (!svgs.length) throw new Error("No SVG found in preview.");
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch {
+      return false;
+    }
+  }
 
-      statusEl.textContent = `Converting ${svgs.length} SVG fragment(s) → single PNG…`;
-      const pngResult = await svgsToSinglePngBlob(svgs, scale, 2);
+  function copyAltTextToClipboard() {
+    try {
+      copyPlainTextToClipboard(getStringFromInput(SPEECH_TEXT_CONTAINER_ID,"").trim());
+      setStatusMessage("Alt Text copied to clipboard.")
+    } catch(e) {
+      setStatusMessage("Error copying alt text to clipboard");
+      logDebug(e);
+      console.warn(e);
+    }
+  }
 
-      statusEl.textContent = "Uploading PNG to Canvas…";
-      const filename = `chem-${Date.now()}.png`;
+  function copyPngImageToClipboard() {
+    (async () => {
+      try {
+        if (!(actualPngBlob instanceof Blob)) {
+          setStatusMessage("No PNG available. Click Render first.");
+          return;
+        }
 
-      const preData = await preflightCourseFileUpload(
-        courseId,
-        pngResult.blob,
-        filename,
-        folderPath,
-      );
-      const fileJson = await uploadAndFinalize(
-        preData,
-        pngResult.blob,
-        filename,
-      );
+        setStatusMessage("Copying PNG to clipboard…");
 
-      const url = pickUrl(fileJson);
-      if (!url) throw new Error("Upload succeeded but no usable url found.");
+        const htmlEmbedCode = await makeImgEmbedCodeFromPngBlob(actualPngBlob);
 
-      logDebug({
-        uploaded: [url],
-        dimensions: { width: pngResult.width, height: pngResult.height },
-      });
+        // Best-effort: include HTML with alt/title so paste targets like Word can
+        // pick up the alternative text when they prefer CF_HTML.
+        const clipboardPayload = {
+          "image/png": actualPngBlob,
+        };
 
-      const widget = existing;
+        if (htmlEmbedCode) {
+          clipboardPayload["text/html"] = new Blob([htmlEmbedCode], {
+            type: "text/html;charset=utf-8",
+          });
+        }
 
-      if (widget) {
-        // Update selected IMG in-place (no outerHTML replacement)
-        applyImgAttributes(widget, {
-          tex,
-          speech,
-          url,
-          displayMode,
-          width: pngResult.width,
-        });
-        statusEl.textContent = "Updated ✓";
-      } else {
-        const html = buildImgHTML({
-          tex,
-          speech,
-          url,
-          displayMode,
-          width: pngResult.width,
-        });
-        ed.insertContent(html);
-        statusEl.textContent = "Inserted ✓";
+        const altText = getStringFromInput(SPEECH_TEXT_CONTAINER_ID, "").trim();
+        if (altText) {
+          clipboardPayload["text/plain"] = new Blob([altText], {
+            type: "text/plain;charset=utf-8",
+          });
+        }
+
+        const canWriteBinary =
+          navigator.clipboard &&
+          typeof navigator.clipboard.write === "function" &&
+          typeof window.ClipboardItem === "function";
+
+        if (!canWriteBinary) {
+          // Fallback: at least provide HTML embed code (includes alt/title).
+          const ok = await copyPlainTextToClipboard(htmlEmbedCode || "");
+          setStatusMessage(
+            ok
+              ? "Clipboard image copy unavailable; copied HTML embed code instead."
+              : "Clipboard image copy unavailable in this browser/context.",
+          );
+          return;
+        }
+
+        await navigator.clipboard.write([new ClipboardItem(clipboardPayload)]);
+        setStatusMessage("PNG copied to clipboard.");
+      } catch (e) {
+        setStatusMessage("Error copying PNG image to clipboard");
+        logDebug(e);
+        console.warn(e);
       }
+    })();
+  }
 
-      // Close the tool after successful insert/update
-      ui.remove();
-    } catch (e) {
-      console.error(e);
-      if (e?.status) {
-        statusEl.textContent = `Error ${e.status}: see debug box`;
+  async function renderHtmlEmbedCodeAndCopyToClipboard() {
+    if(actualPngBlob != null) {
+      try {
+        const htmlEmbedCode = await makeImgEmbedCodeFromPngBlob(actualPngBlob);
+        copyPlainTextToClipboard(htmlEmbedCode);
+        setStatusMessage("HTML embed code copied to clipboard.")
+      } catch(e) {
+        setStatusMessage("Error copying HTML embed code to clipboard");
         logDebug(e);
-      } else {
-        statusEl.textContent = `Error: ${e?.message || e}`;
-        logDebug(e);
+        console.warn(e);
       }
     }
+  } 
+  
+  function downLoadPngImage() {
+    try {
+      if (!(actualPngBlob instanceof Blob)) {
+        setStatusMessage("No PNG available. Click Render first.");
+        return;
+      }
+
+      const filename = "chemical_formula.png";
+      const url = URL.createObjectURL(actualPngBlob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.rel = "noopener";
+      a.style.position = "fixed";
+      a.style.left = "-9999px";
+
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+      // Revoke shortly after the click to allow the download to start.
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      setStatusMessage(`Downloaded ${filename}.`);
+    } catch (e) {
+      setStatusMessage("Error downloading PNG image");
+      logDebug(e);
+      console.warn(e);
+    }
+  }
+
+  function resetWebApp() {
+
   }
 
   // ----------------------------
@@ -978,6 +1064,21 @@ function setButtonEnabled(id, enabled) {
 
     const renderBtn = document.getElementById(RENDER_BUTTON_ID);
     renderBtn.addEventListener("click", renderTex2ImagesAndSpeechText);
+
+    const copyAltTextBtn = document.getElementById(COPY_ALT_TEXT_BUTTON_ID);
+    copyAltTextBtn.addEventListener("click", copyAltTextToClipboard);
+
+    const copyImageElBtn = document.getElementById(COPY_IMAGE_BUTTON_ID);
+    copyImageElBtn.addEventListener("click", copyPngImageToClipboard);
+
+    const copyImageAsHtmlBtn = document.getElementById(COPY_IMAGE_AS_HTML_CODE_BUTTON_ID);
+    copyImageAsHtmlBtn.addEventListener("click", renderHtmlEmbedCodeAndCopyToClipboard);
+
+    const downloadImageBtn = document.getElementById(DOWNLOAD_IMAGE_BUTTON_ID);
+    downloadImageBtn.addEventListener("click", downLoadPngImage);
+
+    const resetBtn = document.getElementById(RESET_BUTTON_ID);
+    resetBtn.addEventListener("click", resetWebApp);
 
     window.__ChemToolWebAppInstalled = true;
     setStatusMessage('Ready');
